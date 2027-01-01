@@ -51,31 +51,59 @@ function linePath(index: number, time: number) {
   return commands.join(" ");
 }
 
+const INITIAL_PATHS = Array.from({ length: LINE_COUNT }, (_, index) => linePath(index, 0));
+
 export default function FlowLines({ theme }: { theme: "light" | "dark" }) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const paths = svgRef.current?.querySelectorAll("path");
-    if (!paths) return;
+    if (!paths || paths.length === 0) return;
 
+    const mediaQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let cancelled = false;
     let frame = 0;
     let lastDraw = 0;
+
+    const stop = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+
     const animate = (now: number) => {
+      if (cancelled) return;
       frame = requestAnimationFrame(animate);
       if (now - lastDraw < 32) return;
       lastDraw = now;
       const time = now / 1000;
       paths.forEach((path, index) => path.setAttribute("d", linePath(index, time)));
     };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
+
+    const syncMotion = () => {
+      if (cancelled) return;
+      if (mediaQuery?.matches) {
+        stop();
+      } else if (!frame) {
+        lastDraw = 0;
+        frame = requestAnimationFrame(animate);
+      }
+    };
+
+    syncMotion();
+    mediaQuery?.addEventListener?.("change", syncMotion);
+    return () => {
+      cancelled = true;
+      stop();
+      mediaQuery?.removeEventListener?.("change", syncMotion);
+    };
   }, []);
 
   return (
     <svg ref={svgRef} className="landing-flow-lines" viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice" fill="none" stroke={theme === "light" ? "url(#light-ribbon-lines)" : "currentColor"} strokeWidth="1.15" aria-hidden="true">
       <defs><linearGradient id="light-ribbon-lines" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#2FD3F2" /><stop offset="1" stopColor="#7B61FF" /></linearGradient></defs>
-      {Array.from({ length: LINE_COUNT }, (_, index) => <path key={index} d={linePath(index, 0)} />)}
+      {INITIAL_PATHS.map((d, index) => <path key={index} d={d} />)}
     </svg>
   );
 }

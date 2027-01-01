@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { authApi } from "../api/auth";
@@ -88,5 +88,31 @@ describe("SecuritySettings", () => {
     expect(
       await screen.findByRole("img", { name: /qr code for adding workflowhq/i })
     ).toHaveAttribute("src", "data:image/png;base64,test-qr");
+  });
+
+  it("skips live security API calls in demo mode", () => {
+    vi.clearAllMocks();
+    render(
+      <MemoryRouter initialEntries={["/settings/security"]}>
+        <Routes>
+          <Route
+            element={
+              <Outlet
+                context={{
+                  isDemo: true,
+                  user: { id: 1, name: "Demo", email: "demo@example.com", role: "user", createdAt: "" }
+                }}
+              />
+            }
+          >
+            <Route path="/settings/security" element={<SecuritySettings onSignedOut={vi.fn()} />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/available when signed into a live account/i)).toBeInTheDocument();
+    expect(authApi.getSessions).not.toHaveBeenCalled();
+    expect(authApi.getMfaStatus).not.toHaveBeenCalled();
   });
 });

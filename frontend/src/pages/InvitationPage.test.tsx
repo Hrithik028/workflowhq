@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import InvitationPage from "./InvitationPage";
@@ -72,5 +72,29 @@ describe("InvitationPage", () => {
 
     expect(await screen.findByText(/sign in with the email address/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /accept and join/i })).not.toBeInTheDocument();
+  });
+
+  it("skips live invitation inspection in demo mode", async () => {
+    render(
+      <MemoryRouter initialEntries={[`/invitations/${token}`]}>
+        <Routes>
+          <Route
+            element={
+              <Outlet
+                context={{
+                  isDemo: true,
+                  user: { id: 1, name: "Demo", email: "demo@example.com", role: "user", createdAt: "" }
+                }}
+              />
+            }
+          >
+            <Route path="/invitations/:token" element={<InvitationPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/available when signed into a live account/i)).toBeInTheDocument();
+    expect(invitationMocks.inspect).not.toHaveBeenCalled();
   });
 });

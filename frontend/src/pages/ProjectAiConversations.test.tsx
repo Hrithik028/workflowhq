@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProjectAiConversations from "./ProjectAiConversations";
@@ -259,5 +259,30 @@ describe("Project AI conversation workspace", () => {
 
     expect(mocks.apply).toHaveBeenCalledWith(4, "7b4fda70-d33e-42f3-af2d-ea5ebc62a806", plan);
     expect(await screen.findByText("1 task created.")).toBeInTheDocument();
+  });
+
+  it("skips live API calls in demo mode", () => {
+    render(
+      <MemoryRouter initialEntries={["/projects/4/ai-conversations"]}>
+        <Routes>
+          <Route
+            element={
+              <Outlet
+                context={{
+                  isDemo: true,
+                  user: { id: 1, name: "Demo", email: "demo@example.com", role: "user", createdAt: "" }
+                }}
+              />
+            }
+          >
+            <Route path="/projects/:id/ai-conversations" element={<ProjectAiConversations />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/available when signed into a live account/i)).toBeInTheDocument();
+    expect(mocks.listProjects).not.toHaveBeenCalled();
+    expect(mocks.list).not.toHaveBeenCalled();
   });
 });

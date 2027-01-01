@@ -8,10 +8,11 @@ import {
   Trash2
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 
 import { authApi } from "../api/auth";
 import { getErrorMessage } from "../api/client";
+import type { LayoutContext } from "../components/AppLayout";
 import MfaQrCode from "../components/MfaQrCode";
 import type { AccountSession, MfaStatus } from "../types";
 
@@ -20,6 +21,8 @@ interface SecuritySettingsProps {
 }
 
 function SecuritySettings({ onSignedOut }: SecuritySettingsProps) {
+  const layout = useOutletContext<LayoutContext | null>();
+  const isDemo = layout?.isDemo ?? false;
   const [sessions, setSessions] = useState<AccountSession[]>([]);
   const [mfa, setMfa] = useState<MfaStatus | null>(null);
   const [mfaUnavailable, setMfaUnavailable] = useState(false);
@@ -41,6 +44,7 @@ function SecuritySettings({ onSignedOut }: SecuritySettingsProps) {
   }, []);
 
   useEffect(() => {
+    if (isDemo) return;
     let active = true;
     Promise.allSettled([authApi.getSessions(), authApi.getMfaStatus()]).then(
       ([sessionResult, mfaResult]) => {
@@ -54,7 +58,7 @@ function SecuritySettings({ onSignedOut }: SecuritySettingsProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isDemo]);
 
   const run = async (work: () => Promise<void>, success: string) => {
     setBusy(true);
@@ -129,6 +133,11 @@ function SecuritySettings({ onSignedOut }: SecuritySettingsProps) {
         </Link>
       </header>
 
+      {isDemo ? (
+        <p className="form-alert notice">
+          Account security controls are available when signed into a live account.
+        </p>
+      ) : null}
       {error ? <p className="admin-notice error">{error}</p> : null}
       {notice ? <p className="admin-notice success">{notice}</p> : null}
 
