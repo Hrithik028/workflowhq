@@ -399,7 +399,8 @@ export default function RibbonGlow(props: RibbonGlowProps) {
         let last = -1
         let clock = 0
 
-        const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
+        const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)")
+        let reducedMotion = motionQuery?.matches ?? false
         let disposed = false
         const render = (now: number) => {
             if (disposed) return
@@ -473,15 +474,28 @@ export default function RibbonGlow(props: RibbonGlowProps) {
             gl.drawArrays(gl.TRIANGLES, 0, 3)
         }
 
-        redrawRef.current = reducedMotion
-            ? () => {
-                if (!disposed && !raf) raf = requestAnimationFrame(render)
+        const syncMotion = () => {
+            if (disposed) return
+            reducedMotion = motionQuery?.matches ?? false
+            if (reducedMotion) {
+                if (raf) {
+                    cancelAnimationFrame(raf)
+                    raf = 0
+                }
+            } else if (!raf) {
+                last = -1
+                raf = requestAnimationFrame(render)
             }
-            : null
+        }
+        redrawRef.current = () => {
+            if (!disposed && reducedMotion && !raf) raf = requestAnimationFrame(render)
+        }
+        motionQuery?.addEventListener?.("change", syncMotion)
         raf = requestAnimationFrame(render)
         return () => {
             disposed = true
             redrawRef.current = null
+            motionQuery?.removeEventListener?.("change", syncMotion)
             cancelAnimationFrame(raf)
             pointer.dispose()
             target.dispose()
