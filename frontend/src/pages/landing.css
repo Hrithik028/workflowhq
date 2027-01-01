@@ -1,5 +1,5 @@
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.landing-page) { scroll-behavior: smooth; }
+  html:not([data-motion="reduced"]):has(.landing-page) { scroll-behavior: smooth; }
 }
 
 .landing-page {
