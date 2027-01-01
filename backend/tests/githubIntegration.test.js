@@ -282,6 +282,10 @@ describe("GitHub integration foundation", () => {
   });
 
   it("imports bounded repository history and records sync progress without claiming deployments succeeded", async () => {
+    const recentBaseMs = Date.now() - 24 * 60 * 60 * 1000;
+    const recentAt = (minutes) => new Date(recentBaseMs + minutes * 60 * 1000).toISOString();
+    const staleAt = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
+    const rateLimitResetAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     const github = {
       listInstallationRepositories: globalThis.vi.fn().mockResolvedValue([
         {
@@ -304,7 +308,7 @@ describe("GitHub integration foundation", () => {
             html_url: "https://github.com/workflowhq/app/commit/commit-1",
             commit: {
               message: "WHQ-1 connect history",
-              author: { date: "2026-09-01T00:00:00Z", name: "Octo Cat" }
+              author: { date: recentAt(0), name: "Octo Cat" }
             },
             author: { login: "octocat" }
           },
@@ -314,7 +318,7 @@ describe("GitHub integration foundation", () => {
             html_url: "https://github.com/workflowhq/app/commit/commit-old",
             commit: {
               message: "WHQ-1 stale commit",
-              author: { date: "2025-01-01T00:00:00Z", name: "Octo Cat" }
+              author: { date: staleAt, name: "Octo Cat" }
             },
             author: { login: "octocat" }
           }
@@ -326,7 +330,7 @@ describe("GitHub integration foundation", () => {
             title: "WHQ-1 verify history",
             body: "Ready",
             state: "open",
-            updated_at: "2026-09-01T00:01:00Z",
+            updated_at: recentAt(1),
             user: { login: "octocat" },
             head: { ref: "WHQ-1-history" }
           },
@@ -336,7 +340,7 @@ describe("GitHub integration foundation", () => {
             title: "WHQ-1 stale pull request",
             body: "Old",
             state: "closed",
-            updated_at: "2025-01-01T00:00:00Z",
+            updated_at: staleAt,
             user: { login: "octocat" },
             head: { ref: "WHQ-1-old" }
           }
@@ -347,7 +351,7 @@ describe("GitHub integration foundation", () => {
             name: "WHQ-1 test suite",
             status: "completed",
             conclusion: "success",
-            completed_at: "2026-09-01T00:02:00Z",
+            completed_at: recentAt(2),
             app: { slug: "github-actions" },
             head_branch: "WHQ-1-history"
           },
@@ -356,7 +360,7 @@ describe("GitHub integration foundation", () => {
             name: "WHQ-1 stale check",
             status: "completed",
             conclusion: "success",
-            completed_at: "2025-01-01T00:00:00Z",
+            completed_at: staleAt,
             app: { slug: "github-actions" },
             head_branch: "WHQ-1-old"
           }
@@ -366,13 +370,13 @@ describe("GitHub integration foundation", () => {
             id: 44,
             ref: "WHQ-1-release",
             environment: "production",
-            created_at: "2026-09-01T00:03:00Z"
+            created_at: recentAt(3)
           },
           {
             id: 440,
             ref: "WHQ-1-old",
             environment: "production",
-            created_at: "2025-01-01T00:00:00Z"
+            created_at: staleAt
           }
         ],
         releases: [
@@ -381,20 +385,20 @@ describe("GitHub integration foundation", () => {
             name: "WHQ-1 v1",
             tag_name: "v1",
             draft: false,
-            published_at: "2026-09-01T00:04:00Z"
+            published_at: recentAt(4)
           },
           {
             id: 450,
             name: "WHQ-1 stale release",
             tag_name: "v0",
             draft: false,
-            published_at: "2025-01-01T00:00:00Z"
+            published_at: staleAt
           }
         ]
       }),
       getRateLimitState: () => ({
         remaining: 42,
-        resetAt: "2026-09-01T01:00:00.000Z"
+        resetAt: rateLimitResetAt
       })
     };
     app.locals.config = { ...testConfig, githubIntegrationEnabled: true };

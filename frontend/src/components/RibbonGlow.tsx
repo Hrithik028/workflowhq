@@ -355,6 +355,7 @@ export default function RibbonGlow(props: RibbonGlowProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
 
     const vRef = useRef({ background, color1, color2, speed: 1, size: 1, angle: 0, hover: 1, reach: 240 })
+    const redrawRef = useRef<(() => void) | null>(null)
     useEffect(() => {
         vRef.current = {
             background,
@@ -366,6 +367,7 @@ export default function RibbonGlow(props: RibbonGlowProps) {
             hover: clampN(num(hover, 100), 0, 200) / 100,
             reach: clampN(num(reach, 240), 10, 800),
         }
+        redrawRef.current?.()
     }, [background, color1, color2, speed, size, angle, hover, reach])
 
     useEffect(() => {
@@ -397,8 +399,11 @@ export default function RibbonGlow(props: RibbonGlowProps) {
         let last = -1
         let clock = 0
 
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
+        let disposed = false
         const render = (now: number) => {
+            if (disposed) return
+            raf = 0
             if (!reducedMotion) raf = requestAnimationFrame(render)
             const dt = last < 0 ? 0 : clampN((now - last) / 1000, 0, 0.05)
             last = now
@@ -468,8 +473,15 @@ export default function RibbonGlow(props: RibbonGlowProps) {
             gl.drawArrays(gl.TRIANGLES, 0, 3)
         }
 
+        redrawRef.current = reducedMotion
+            ? () => {
+                if (!disposed && !raf) raf = requestAnimationFrame(render)
+            }
+            : null
         raf = requestAnimationFrame(render)
         return () => {
+            disposed = true
+            redrawRef.current = null
             cancelAnimationFrame(raf)
             pointer.dispose()
             target.dispose()

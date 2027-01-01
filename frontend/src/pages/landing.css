@@ -7,7 +7,7 @@
   --lp-flow-start: #84b6b9;
   --lp-flow-end: #a59bb1;
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: clip;
   background: var(--lp-bg);
   color: var(--lp-ink);
   font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -120,13 +120,15 @@
 }
 
 @media (max-width: 560px) {
-  .landing-logo { font-size: .93rem; }
-  .landing-logo-mark { width: 30px; height: 30px; }
-  .landing-nav a { font-size: .73rem; }
-  .landing-header { gap: 12px; }
-  .landing-header-actions { gap: 0; }
-  .landing-signin { display: none; }
-  .landing-theme-toggle { width: 32px; height: 32px; }
+  .landing-header, .landing-hero-inner, .landing-process, .landing-footer { width: calc(100% - 32px); }
+  .landing-logo { gap: 6px; font-size: .88rem; }
+  .landing-logo-mark { width: 28px; height: 28px; }
+  .landing-nav a { font-size: .72rem; white-space: nowrap; }
+  .landing-header { gap: 8px; }
+  .landing-header-actions { flex-shrink: 0; gap: 8px; }
+  .landing-signin { display: inline-flex; align-items: center; padding: 4px 8px; border: 1px solid var(--lp-line); border-radius: 8px; color: var(--lp-ink); font-size: .72rem; white-space: nowrap; }
+  .landing-signin:hover { border-color: var(--lp-accent); }
+  .landing-theme-toggle { width: 30px; height: 30px; }
   .landing-hero { min-height: max(570px, calc(100svh - 72px)); }
   .landing-ribbon { opacity: .8; }
   .landing-page[data-theme="light"] .landing-ribbon { opacity: .92; }

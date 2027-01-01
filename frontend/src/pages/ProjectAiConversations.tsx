@@ -11,12 +11,13 @@ import {
   Trash2
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 
 import { aiConversationsApi } from "../api/aiConversations";
 import { aiPlannerApi } from "../api/aiPlanner";
 import { getErrorMessage } from "../api/client";
 import { workspaceApi } from "../api/workspace";
+import type { LayoutContext } from "../components/AppLayout";
 import { AiModelPicker } from "../components/AiModelPicker";
 import { AiActionReview } from "../components/AiActionReview";
 import { budgetModels as providerDefaults } from "../lib/aiModels";
@@ -60,6 +61,8 @@ function ProposalDiff({ diff }: { diff: AiProposalDiff | null }) {
 }
 
 function ProjectAiConversations() {
+  const layout = useOutletContext<LayoutContext | null>();
+  const isDemo = layout?.isDemo ?? false;
   const projectId = Number(useParams().id);
   const [project, setProject] = useState<Project | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
@@ -96,6 +99,7 @@ function ProjectAiConversations() {
   }, [projectId, selectedId]);
 
   useEffect(() => {
+    if (isDemo) return;
     let active = true;
     Promise.all([workspaceApi.listProjects(), aiConversationsApi.list(projectId)])
       .then(([projects, items]) => {
@@ -110,10 +114,10 @@ function ProjectAiConversations() {
     return () => {
       active = false;
     };
-  }, [projectId]);
+  }, [isDemo, projectId]);
 
   useEffect(() => {
-    if (!selectedId) return;
+    if (isDemo || !selectedId) return;
     let active = true;
     aiConversationsApi
       .get(projectId, selectedId)
@@ -126,7 +130,7 @@ function ProjectAiConversations() {
     return () => {
       active = false;
     };
-  }, [projectId, selectedId]);
+  }, [isDemo, projectId, selectedId]);
 
   const createConversation = async (event: FormEvent) => {
     event.preventDefault();
@@ -251,6 +255,11 @@ function ProjectAiConversations() {
         </div>
       </header>
 
+      {isDemo ? (
+        <p className="form-alert notice">
+          AI conversations are available when signed into a live account.
+        </p>
+      ) : null}
       {error ? <p className="form-alert error">{error}</p> : null}
       {notice ? <p className="form-alert success">{notice}</p> : null}
 

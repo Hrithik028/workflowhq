@@ -1,20 +1,29 @@
 import { ArrowRight, Check, Clock3, Mail, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
 import { getErrorMessage } from "../api/client";
 import { invitationApi } from "../api/invitations";
+import type { LayoutContext } from "../components/AppLayout";
 import type { ProjectInvitation } from "../types";
 
 function InvitationPage() {
+  const layout = useOutletContext<LayoutContext | null>();
+  const isDemo = layout?.isDemo ?? false;
   const { token = "" } = useParams();
   const navigate = useNavigate();
   const [invitation, setInvitation] = useState<ProjectInvitation | null>(null);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!isDemo);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
 
   const loadInvitation = useCallback(async () => {
+    if (isDemo) {
+      setInvitation(null);
+      setError("Project invitations are available when signed into a live account.");
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     try {
       setInvitation(await invitationApi.inspect(token));
@@ -25,7 +34,7 @@ function InvitationPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, [isDemo, token]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadInvitation(), 0);
